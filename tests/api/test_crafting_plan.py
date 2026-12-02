@@ -1,3 +1,5 @@
+from app.api import crafting_plan as crafting_plan_module
+
 def test_successful_crafting_plan(client):
     r = client.get("api/games/1/crafting_plan?item_id=786&quantity=23")
 
@@ -81,3 +83,37 @@ def test_crafting_plan_inf_quantity(client):
 
     assert r.status_code == 400
     assert r.json == {"error":"Quantity must be a positive finite number"}
+
+# Simulates make_crafting_plan raising a ValueError when the item cannot be found in the crafting graph
+def test_crafting_plan_value_error(client, monkeypatch):
+    def raise_value_error(*args, **kwargs):
+        raise ValueError("Item not found in graph")
+
+    monkeypatch.setattr(
+        crafting_plan_module,
+        "make_crafting_plan",
+        raise_value_error
+    )
+
+    r = client.get("/api/games/1/crafting_plan?item_id=786&quantity=23")
+
+    assert r.status_code == 404
+    assert r.json == {"error": "Item not found"}
+
+
+# Simulates an item object without a name attribute to trigger an AttributeError
+def test_crafting_plan_attribute_error(client, monkeypatch):
+    class FakeGameData:
+        def get_item_by_id(self, item_id):
+            return object()
+
+    monkeypatch.setattr(
+        crafting_plan_module.GameService,
+        "load_game_data",
+        lambda game_id: FakeGameData()
+    )
+
+    r = client.get("/api/games/1/crafting_plan?item_id=786&quantity=23")
+
+    assert r.status_code == 404
+    assert r.json == {"error": "Item not found"}
