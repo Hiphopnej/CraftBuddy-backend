@@ -57,3 +57,27 @@ def test_crafting_plan_unknown_item(client):
 
     assert r.status_code == 404
     assert r.json == {"error": "Item not found"}
+
+def test_crafting_plan_zero_quantity(client):
+    r = client.get("api/games/1/crafting_plan?item_id=786&quantity=0")
+
+    assert r.status_code == 200
+    assert r.json == {"ingredients": {}, "leftovers": {}}
+
+def test_crafting_plan_negative_quantity(client):
+    r = client.get("api/games/1/crafting_plan?item_id=786&quantity=-1")
+
+    assert r.status_code == 400
+    assert r.json == {"error":"Quantity must be a positive finite number"}
+
+def test_crafting_plan_nan_quantity(client):
+    r = client.get("api/games/1/crafting_plan?item_id=786&quantity=nan")
+
+    assert r.status_code == 400
+    assert r.json == {"error":"Quantity must be a positive finite number"}
+
+def test_crafting_plan_inf_quantity(client):
+    r = client.get("api/games/1/crafting_plan?item_id=786&quantity=inf")
+
+    assert r.status_code == 400
+    assert r.json == {"error":"Quantity must be a positive finite number"}
